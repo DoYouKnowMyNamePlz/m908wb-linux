@@ -15,3 +15,7 @@
 *.log
 *.bin
 .DS_Store
+
+# AppImage build output
+/AppDir/
+*.AppImage

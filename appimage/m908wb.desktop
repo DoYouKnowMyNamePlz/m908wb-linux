@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=M908WB Configurator
+Comment=Configure the REDRAGON M908WB / M908SE gaming mouse
+Exec=m908wb-gui
+Icon=io.github.redragon.m908wb
+Terminal=false
+Type=Application
+Categories=Utility;HardwareSettings;

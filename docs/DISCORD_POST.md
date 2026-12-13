@@ -7,7 +7,15 @@ Paste-ready text for Discord or other community channels.
 **REDRAGON M908WB / M908SE Linux configurator**
 
 GitHub: https://github.com/DoYouKnowMyNamePlz/m908wb-linux
-Flatpak installer: https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases/tag/v0.1.0
+Flatpak installer + portable AppImage: https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases/tag/v0.1.0
+
+**Easiest option — AppImage (any glibc x86_64 distro)**
+```bash
+curl -L -o M908WB.AppImage https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases/download/v0.1.0/M908WB_Configurator-x86_64.AppImage
+chmod +x M908WB.AppImage
+./M908WB.AppImage
+```
+
 
 **Quick start (Flatpak — any Linux distro)**
 ```bash

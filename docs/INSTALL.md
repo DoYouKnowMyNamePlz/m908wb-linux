@@ -85,3 +85,15 @@ Then **unplug and replug the mouse** (or reboot). The rule grants the `input` gr
 5. `m908wb restore ~/m908wb-factory.bin` — if you ever need to revert.
 
 See [USAGE.md](USAGE.md) for command examples and [TROUBLESHOOTING.md](TROUBLESHOOTING.md) if something fails.
+
+## 4. AppImage (portable, no install)
+
+Download `M908WB_Configurator-x86_64.AppImage` from the [Releases page](https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases), then:
+```bash
+chmod +x M908WB_Configurator-x86_64.AppImage
+./M908WB_Configurator-x86_64.AppImage          # GUI
+./M908WB_Configurator-x86_64.AppImage status   # CLI
+```
+No root access or package installation is needed. The udev rule is still required for non-root HID access (see section 3). The AppImage bundles GTK4 and its libraries; it is built for x86_64 glibc systems.
+
+To build it yourself, see `appimage/` and the `bundle_appimage.sh` workflow described in the repository.

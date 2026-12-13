@@ -14,7 +14,7 @@ Native Linux configuration tool for the **REDRAGON M908WB** gaming mouse (also s
 - 15 onboard macros with a text-based editor.
 - Full onboard-memory **backup / restore / save** with read-back verification.
 - CLI for scripting and a GTK4 GUI that runs natively on Wayland.
-- Flatpak installer provided.
+- Flatpak installer and portable AppImage provided.
 
 ## Quick start
 
