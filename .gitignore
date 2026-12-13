@@ -1,0 +1,17 @@
+# Rust build artifacts
+/target/
+
+# Vendored crates (regenerate with `cargo vendor`)
+/vendor/
+/.cargo/
+/.cargo-config.toml
+
+# Flatpak build output
+/flatpak-build-dir/
+/flatpak-repo/
+*.flatpak
+
+# Local test artifacts
+*.log
+*.bin
+.DS_Store

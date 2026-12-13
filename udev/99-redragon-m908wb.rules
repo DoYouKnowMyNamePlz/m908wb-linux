@@ -1,0 +1,13 @@
+# REDRAGON M908WB / M908SE - allow hidraw access for users
+# M908WB as connected: 36B7:FD16 (USB product "ARM USB Gaming Mouse")
+# PIDs listed in OEM RDCfg.exe config: 04D9 FC49, FC56, FC3F
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc49", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc56", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc3f", MODE="0660", GROUP="input", TAG+="uaccess"
+# USB node (for libusb fallback)
+SUBSYSTEM=="usb", ATTR{idVendor}=="04d9", ATTR{idProduct}=="fc49", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="04d9", ATTR{idProduct}=="fc56", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="04d9", ATTR{idProduct}=="fc3f", MODE="0660", GROUP="input", TAG+="uaccess"
+# M908WB / M908SE as connected: 36B7:FD16 ("ARM USB Gaming Mouse")
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="36b7", ATTRS{idProduct}=="fd16", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="36b7", ATTR{idProduct}=="fd16", MODE="0660", GROUP="input", TAG+="uaccess"

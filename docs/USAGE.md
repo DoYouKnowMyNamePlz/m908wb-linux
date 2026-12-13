@@ -1,0 +1,63 @@
+# Usage guide
+
+## GUI
+Launch with `m908wb-gui` (or the Flatpak's app entry). Four tabs:
+
+- **Profiles** — active profile, polling rate, per-profile LED effect/color/speed/brightness, DPI stages.
+- **Buttons** — one preset dropdown per slot; choose **Custom** to reveal the slot box and **Learn** button, then press a physical mouse button or type a combo like `Ctrl+V`.
+- **Macros** — 15 slots; text editor with `down KEY`, `up KEY`, `press KEY`, `delay MS`, `mdown/mup left|right|middle|back|forward`; Read/Write/Load file/Save file.
+- **Backup** — dump the full onboard memory to a file, restore it, and **Save all settings to mouse onboard memory**.
+
+## CLI reference
+```bash
+m908wb list                                   # list HID devices
+m908wb info                                   # protocol/device info
+m908wb status                                 # read settings from the mouse
+m908wb dump                                   # dump raw feature reports
+
+m908wb set-profile <1-5>
+m908wb set-poll-rate <125|250|500|1000> [profile]
+m908wb set-led <effect> <RRGGBB> <speed 1-8> <brightness 1-3> [profile]
+m908wb set-led-raw <profile> <mode1> <mode2> <RRGGBB> <speed> <brightness>
+m908wb set-dpi <profile> <stage 0-4> <level>
+m908wb set-stage <profile> <stage 0-4>
+
+m908wb buttons [profile]                      # list button slots
+m908wb set-button <profile> <slot 0-23> <action>
+m908wb list-keys                              # all valid keys/actions
+m908wb macro <0-14>                           # read a macro
+m908wb set-macro <0-14> <file|->              # write a macro (stdin with '-')
+
+m908wb read-mem <addr> [len]                  # debug memory read (0x hex supported)
+m908wb raw <hex>                              # send a raw feature report
+m908wb backup <file>                          # save onboard memory to file
+m908wb restore <file>                         # restore onboard memory from file
+m908wb apply                                  # official profile-apply sequence
+m908wb save                                   # commit all settings to onboard memory
+```
+
+### LED effects
+`off`, `static`, `breathing`, `rainbow` / `cycle`, `breathing-rainbow`, `flashing`, `wave`, `reactive-button`, `random`, `alternating`, `reactive`.
+
+### Button actions
+Mouse actions: `left`, `right`, `middle`, `back`, `forward`, `dpi-cycle`, `dpi-up`, `dpi-down`, `profile`, `scroll-up`, `scroll-down`, `fire`, `led-mode`, `dpi-led`, media controls.
+Keys: `key:A` or `A`, `F1`–`F12`, `Space`, arrows, etc.
+Combos: `ctrl+v`, `ctrl+shift+a` (stored as the OEM `8f <mask> <usage> 00` code).
+Macros: `macro(0,1)` plays macro 1 once (0-based index).
+`disabled` clears a slot.
+
+### Examples
+```bash
+# Solid red on profile 1, breathing blue on profile 2
+m908wb set-led static ff0000 3 2 1
+m908wb set-led breathing 0000ff 5 2 2
+
+# Assign Ctrl+V to side button 1 (slot 6 of profile 1)
+m908wb set-button 1 6 ctrl+v
+
+# Record a Shift+A macro into slot 1
+printf 'down Shift\ndown a\ndelay 100\nup a\nup Shift\n' | m908wb set-macro 0 -
+
+# Commit everything to onboard memory
+m908wb save
+```
