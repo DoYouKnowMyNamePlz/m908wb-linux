@@ -43,6 +43,7 @@ After changing things:
 - [Install guide](docs/INSTALL.md) — Flatpak, source build, udev permissions, first-run checklist.
 - [Usage guide](docs/USAGE.md) — every CLI command, GUI walkthrough, LED effects, button actions, examples.
 - [Troubleshooting](docs/TROUBLESHOOTING.md) — common device/permission/Flatpak issues.
+- [Community / Discord post](docs/DISCORD_POST.md) — paste-ready quick start with per-distro commands.
 - [Reverse-engineering findings](docs/re-findings.md) — hashes, extracted components, protocol/memory map, validation evidence.
 
 ## Protocol summary

@@ -24,34 +24,46 @@ flatpak run io.github.redragon.m908wb
 
 ## 2. Build from source (native)
 
-### Dependencies
-- Rust / Cargo
-- GTK4 development files (`gtk4`, `libadwaita` not required)
-- `hidapi` system library (Linux: `libudev` + `libhidapi-hidraw`, or hidapi's bundled build)
-- pkg-config
+### Dependencies by distribution
 
-Arch Linux:
-```bash
-sudo pacman -S rust cargo gtk4 libudev pkgconf hidapi
-```
+GTK4 dev files, Rust, pkg-config and `libudev`/`hidapi` are needed. Pick your distro:
 
-Debian / Ubuntu:
-```bash
-sudo apt install cargo libgtk-4-dev libudev-dev pkg-config libhidapi-dev
-```
+| Distribution | Install build dependencies |
+|---|---|
+| Arch / Manjaro / CachyOS | `sudo pacman -S rust cargo gtk4 libudev pkgconf hidapi` |
+| Debian / Ubuntu / Linux Mint / Pop!_OS / Zorin | `sudo apt install cargo libgtk-4-dev libudev-dev pkg-config libhidapi-dev` |
+| Fedora / Nobara | `sudo dnf install rust cargo gtk4-devel systemd-devel pkgconf-pkg-config hidapi-devel` |
+| openSUSE Tumbleweed / Leap | `sudo zypper install rust cargo gtk4-devel libudev-devel pkgconfig libhidapi-devel` |
+| Rocky / Alma / CentOS Stream | `sudo dnf install epel-release && sudo dnf install rust cargo gtk4-devel systemd-devel pkgconf-pkg-config hidapi-devel` |
+| Gentoo | `sudo emerge dev-lang/rust dev-util/cargo x11-libs/gtk4 virtual/pkgconfig sys-apps/systemd` |
+| Void | `sudo xbps-install rust cargo gtk4-devel libudev-devel pkg-config hidapi-devel` |
+| Alpine | `sudo apk add rust cargo gtk4-dev udev-dev pkgconf hidapi-dev` |
+| NixOS | `nix-shell -p rustc cargo gtk4 pkg-config systemd` (then build from the shell) |
+| Solus | `sudo eopkg install rustc cargo gtk4-devel libudev-devel pkg-config hidapi-devel` |
 
-Fedora:
-```bash
-sudo dnf install rust cargo gtk4-devel systemd-devel pkgconf-pkg-config hidapi-devel
-```
+> On Debian/Ubuntu-based systems, `libgtk-4-dev` is in `main` on Ubuntu 22.04+ and Debian 12+. On older releases (Ubuntu 20.04 / Debian 11) Flatpak is recommended instead.
 
-### Build and run
+### Build and run (any distro)
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/DoYouKnowMyNamePlz/m908wb-linux.git
 cd m908wb-linux
 cargo build --release
 ./target/release/m908wb-gui      # GUI
 ./target/release/m908wb status   # CLI
+```
+
+### Flatpak on any distro (no dev packages needed)
+Flatpak works the same on every supported distribution:
+```bash
+# 1. Install Flatpak itself (if needed)
+# Arch:      sudo pacman -S flatpak
+# Debian/Ubuntu: sudo apt install flatpak flatpak-builder
+# Fedora:    sudo dnf install flatpak flatpak-builder
+# openSUSE:  sudo zypper install flatpak flatpak-builder
+
+flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+flatpak install --user "~/Desktop/Install M908WB Configurator.flatpak"
+flatpak run io.github.redragon.m908wb
 ```
 
 ## 3. udev permission rule (required for all methods)
