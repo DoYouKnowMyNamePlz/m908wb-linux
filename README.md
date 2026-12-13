@@ -43,8 +43,7 @@ After changing things:
 - [Install guide](docs/INSTALL.md) — Flatpak, source build, udev permissions, first-run checklist.
 - [Usage guide](docs/USAGE.md) — every CLI command, GUI walkthrough, LED effects, button actions, examples.
 - [Troubleshooting](docs/TROUBLESHOOTING.md) — common device/permission/Flatpak issues.
-- [Community / Discord post](docs/DISCORD_POST.md) — paste-ready quick start with per-distro commands.
-- [Reverse-engineering findings](docs/re-findings.md) — hashes, extracted components, protocol/memory map, validation evidence.
+
 
 ## Protocol summary
 
@@ -62,20 +61,7 @@ Onboard memory: `0x000-0x477` holds 5 profiles (DPI, polling, LEDs, buttons); `0
 
 Wire format was cross-checked against [dokutan/mouse_m908](https://github.com/dokutan/mouse_m908) and [HallowDance/x39tool](https://github.com/HallowDance/x39tool) (GPL-3.0). The M908 is a **different product** — those projects were used only as protocol-format references, not as product identification.
 
-## Project layout
 
-```
-src/                 Rust library + CLI + GTK4 GUI
-  main.rs            CLI
-  bin/m908wb-gui.rs  GTK4 GUI
-  device.rs          HID feature-report transport, memory read/write, save
-  protocol.rs        command constants, memory map, LED effect table
-  keymap.rs          HID keys, button codes, combos, macros
-  capture.rs         learn-by-pressing HID input report decoder
-docs/                documentation
-flatpak/             Flatpak manifest, .desktop entry, icon
-udev/                hidraw udev rule
-```
 
 ## License
 
