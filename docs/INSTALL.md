@@ -88,11 +88,11 @@ See [USAGE.md](USAGE.md) for command examples and [TROUBLESHOOTING.md](TROUBLESH
 
 ## 4. AppImage (portable, no install)
 
-Download `M908WB_Configurator-x86_64.AppImage` from the [Releases page](https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases), then:
+Download `m908wb-linux-AppImage-x86_64.AppImage` from the [Releases page](https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases), then:
 ```bash
-chmod +x M908WB_Configurator-x86_64.AppImage
-./M908WB_Configurator-x86_64.AppImage          # GUI
-./M908WB_Configurator-x86_64.AppImage status   # CLI
+chmod +x m908wb-linux-AppImage-x86_64.AppImage
+./m908wb-linux-AppImage-x86_64.AppImage          # GUI
+./m908wb-linux-AppImage-x86_64.AppImage status   # CLI
 ```
 No root access or package installation is needed. The udev rule is still required for non-root HID access (see section 3). The AppImage bundles GTK4 and its libraries; it is built for x86_64 glibc systems.
 

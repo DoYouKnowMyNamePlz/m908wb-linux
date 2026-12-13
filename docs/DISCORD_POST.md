@@ -11,7 +11,7 @@ Flatpak installer + portable AppImage: https://github.com/DoYouKnowMyNamePlz/m90
 
 **Easiest option — AppImage (any glibc x86_64 distro)**
 ```bash
-curl -L -o M908WB.AppImage https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases/download/v0.1.0/M908WB_Configurator-x86_64.AppImage
+curl -L -o M908WB.AppImage https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases/download/v0.1.0/m908wb-linux-AppImage-x86_64.AppImage
 chmod +x M908WB.AppImage
 ./M908WB.AppImage
 ```
@@ -20,7 +20,7 @@ chmod +x M908WB.AppImage
 **Quick start (Flatpak — any Linux distro)**
 ```bash
 flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-flatpak install --user "~/Downloads/Install.M908WB.Configurator.flatpak"
+flatpak install --user "~/Downloads/m908wb-linux-Flatpak.flatpak"
 flatpak run io.github.redragon.m908wb
 ```
 The Flatpak includes the GUI and CLI. To use the CLI inside it:
