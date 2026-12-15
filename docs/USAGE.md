@@ -61,3 +61,16 @@ printf 'down Shift\ndown a\ndelay 100\nup a\nup Shift\n' | m908wb set-macro 0 -
 # Commit everything to onboard memory
 m908wb save
 ```
+
+## System tray
+The GUI registers a `StatusNotifierItem` in the system tray. Clicking the window's close button **hides the window to the tray**; the app keeps running. Click the tray icon → **Open configurator** to bring it back.
+
+Tray menu quick settings:
+- **Active profile** — switch profile 1–5 immediately.
+- **Polling** — set 125/250/500/1000 Hz for the active profile.
+- **LED effect** — off/static/breathing/rainbow/wave/flashing/reactive.
+- **Backup to file** — saves the full onboard memory to `~/m908wb-backup.bin`.
+- **Save to onboard memory** — commits all settings so they persist across replug.
+- **Quit** — fully exits the app.
+
+Tray support requires a StatusNotifierItem host (KDE Plasma, or GNOME with an AppIndicator extension).

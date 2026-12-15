@@ -6,13 +6,110 @@ use gtk::gio::prelude::ListModelExt;
 use std::cell::RefCell;
 use std::rc::Rc;
 use m908wb::{device::M908wb, keymap, protocol as p};
+use m908wb::tray::TrayAction;
+
+thread_local! {
+    static TRAY_STATUS: RefCell<Option<gtk::Label>> = const { RefCell::new(None) };
+}
 
 fn main() {
     let app = gtk::Application::builder()
         .application_id("io.github.redragon.m908wb")
         .build();
-    app.connect_activate(build_ui);
+    app.hold(); // keep process alive when the window is hidden to tray
+
+    let (tray_tx, tray_rx) = std::sync::mpsc::channel::<TrayAction>();
+    m908wb::tray::spawn(tray_tx);
+
+    let windows: Rc<RefCell<Vec<gtk::ApplicationWindow>>> = Rc::new(RefCell::new(Vec::new()));
+    let windows_activate = windows.clone();
+    app.connect_activate(move |app| {
+        let window = build_ui(app);
+        let w = window.clone();
+        window.connect_close_request(move |_| {
+            w.hide();
+            glib::Propagation::Stop
+        });
+        windows_activate.borrow_mut().push(window);
+    });
+
+    let windows_act = windows.clone();
+    glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+        while let Ok(action) = tray_rx.try_recv() {
+            match action {
+                TrayAction::ShowWindow => {
+                    if let Some(w) = windows_act.borrow().first() { w.present(); }
+                }
+                TrayAction::Quit => std::process::exit(0),
+                other => handle_tray_action(other),
+            }
+        }
+        glib::ControlFlow::Continue
+    });
+
     app.run();
+}
+
+fn handle_tray_action(action: TrayAction) {
+    let status = match TRAY_STATUS.with(|s| s.borrow().clone()) {
+        Some(s) => s,
+        None => return,
+    };
+    match action {
+        TrayAction::SetProfile(p) => {
+            if let Ok(dev) = M908wb::open() {
+                if let Ok(mut mem) = dev.read_memory(0, 0x478) {
+                    mem[p::ACTIVE_PROFILE as usize] = p - 1;
+                    let _ = dev.write_changes(0, &dev.read_memory(0, 0x478).unwrap_or_default(), &mem);
+                    let _ = dev.apply_profile_switch();
+                    say(&status, format!("Tray: active profile {}", p));
+                }
+            }
+        }
+        TrayAction::SetPollRate(hz) => {
+            if let Some(code) = p::POLLING_RATES.iter().find(|(h, _)| *h == hz).map(|(_, c)| *c) {
+                if let Ok(dev) = M908wb::open() {
+                    if let Ok(mut mem) = dev.read_memory(0, 0x478) {
+                        mem[p::POLLING_ADDRS[0] as usize] = code;
+                        let _ = dev.write_changes(0, &dev.read_memory(0, 0x478).unwrap_or_default(), &mem);
+                        say(&status, format!("Tray: polling {} Hz", hz));
+                    }
+                }
+            }
+        }
+        TrayAction::SetLedEffect(name) => {
+            if let Some((_, m1, m2)) = p::LIGHT_MODES.iter().find(|(n, _, _)| *n == name) {
+                if let Ok(dev) = M908wb::open() {
+                    if let Ok(mut mem) = dev.read_memory(0, 0x478) {
+                        let a = p::LIGHTING_ADDRS[0] as usize;
+                        mem[a + 4] = *m1; mem[a + 6] = *m2;
+                        let _ = dev.write_changes(0, &dev.read_memory(0, 0x478).unwrap_or_default(), &mem);
+                        say(&status, format!("Tray: LED effect {}", name));
+                    }
+                }
+            }
+        }
+        TrayAction::Backup => {
+            if let Ok(dev) = M908wb::open() {
+                if let Ok(mem) = dev.read_memory(0, p::MEM_SIZE) {
+                    let path = format!("{}/m908wb-backup.bin", glib::home_dir().display());
+                    match std::fs::write(&path, &mem) {
+                        Ok(_) => say(&status, format!("Tray: backed up to {}", path)),
+                        Err(e) => say(&status, format!("Tray: backup failed: {}", e)),
+                    }
+                }
+            }
+        }
+        TrayAction::Save => {
+            if let Ok(dev) = M908wb::open() {
+                match dev.save_to_memory() {
+                    Ok(_) => say(&status, "Tray: saved to onboard memory"),
+                    Err(e) => say(&status, format!("Tray: save failed: {}", e)),
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 fn status_bar() -> gtk::Label {
@@ -100,7 +197,7 @@ fn row(label: &str, widget: &impl IsA<gtk::Widget>) -> gtk::Box {
     b
 }
 
-fn build_ui(app: &gtk::Application) {
+fn build_ui(app: &gtk::Application) -> gtk::ApplicationWindow {
     let window = gtk::ApplicationWindow::builder()
         .application(app)
         .title("M908WB / M908SE Configurator")
@@ -125,6 +222,7 @@ fn build_ui(app: &gtk::Application) {
     root.append(&stack);
 
     let status = status_bar();
+    TRAY_STATUS.with(|s| *s.borrow_mut() = Some(status.clone()));
     root.append(&status);
     window.set_child(Some(&root));
 
@@ -155,6 +253,8 @@ fn build_ui(app: &gtk::Application) {
             glib::ControlFlow::Break
         });
     }
+
+    window
 }
 
 fn build_profiles(stack: &gtk::Stack, status: &gtk::Label) {
