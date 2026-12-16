@@ -1,0 +1,25 @@
+# Maintainer: DoYouKnowMyNamePlz <177678294+DoYouKnowMyNamePlz@users.noreply.github.com>
+pkgname=m908wb-linux
+pkgver=0.2.0
+pkgrel=2
+pkgdesc="Linux configurator for the REDRAGON M908WB / M908SE gaming mouse (GTK4 GUI + CLI)"
+arch=('x86_64')
+url="https://github.com/DoYouKnowMyNamePlz/m908wb-linux"
+license=('GPL3')
+depends=('gtk4' 'hidapi' 'hicolor-icon-theme' 'systemd-libs')
+source=("m908wb-bin-$pkgver.tar.gz::https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases/download/v0.2.0/m908wb-bin-$pkgver.tar.gz"
+        "desktop::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/v0.2.0/flatpak/io.github.redragon.m908wb.desktop"
+        "icon.png::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/v0.2.0/flatpak/io.github.redragon.m908wb.png"
+        "icon.svg::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/v0.2.0/flatpak/io.github.redragon.m908wb.svg"
+        "udev.rules::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/v0.2.0/udev/99-redragon-m908wb.rules")
+sha256sums=('7cd40bcc03eb4a7f67e0f573274b8736dc0beb5f8353f62aa9e34769be165470'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 m908wb "$pkgdir/usr/bin/m908wb"
+  install -Dm755 m908wb-gui "$pkgdir/usr/bin/m908wb-gui"
+  install -Dm644 desktop "$pkgdir/usr/share/applications/io.github.redragon.m908wb.desktop"
+  install -Dm644 icon.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/io.github.redragon.m908wb.png"
+  install -Dm644 icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.redragon.m908wb.svg"
+  install -Dm644 udev.rules "$pkgdir/usr/share/m908wb-linux/udev/99-redragon-m908wb.rules"
+}

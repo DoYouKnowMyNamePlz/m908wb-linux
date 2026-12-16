@@ -97,3 +97,23 @@ chmod +x m908wb-linux-AppImage-x86_64.AppImage
 No root access or package installation is needed. The udev rule is still required for non-root HID access (see section 3). The AppImage bundles GTK4 and its libraries; it is built for x86_64 glibc systems.
 
 To build it yourself, see `appimage/` and the `bundle_appimage.sh` workflow described in the repository.
+
+## 5. Arch Linux / Manjaro / CachyOS (pacman)
+
+### Install the prebuilt package
+Download `m908wb-linux-0.2.0-2-x86_64.pkg.tar.zst` from the [Releases page](https://github.com/DoYouKnowMyNamePlz/m908wb-linux/releases/tag/v0.2.0), then:
+```bash
+sudo pacman -U ./m908wb-linux-0.2.0-2-x86_64.pkg.tar.zst
+m908wb-gui
+```
+Dependencies (`gtk4`, `hidapi`, `hicolor-icon-theme`, `systemd-libs`) are declared in the package and installed automatically.
+
+### Build it yourself with makepkg
+The `packaging/PKGBUILD` fetches the prebuilt binaries from the release:
+```bash
+cd packaging
+makepkg -si
+```
+
+### AUR-style package
+The same `PKGBUILD` can be submitted to the AUR as `m908wb-linux`.
