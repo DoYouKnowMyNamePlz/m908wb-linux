@@ -46,20 +46,6 @@ After changing things:
 - [Troubleshooting](docs/TROUBLESHOOTING.md) — common device/permission/Flatpak issues.
 
 
-## Protocol summary
-
-The M908WB exposes a vendor HID interface (usage page `0xFFA0`) with 15-byte feature reports on report ID 2:
-
-| Command | Bytes |
-|---|---|
-| Start session | `f5 00` |
-| Read `len` bytes at `addr` | `f2 <lo> <hi> <len>` |
-| Write `len` bytes at `addr` | `f3 <lo> <hi> <len> 00 00 00 <data>` |
-| Commit / save | `f5 01` |
-| Apply profile | `f1 02 <mask>` |
-
-Onboard memory: `0x000-0x477` holds 5 profiles (DPI, polling, LEDs, buttons); `0x478+0xC8*n` holds macro *n* (0–14). Full details in `docs/re-findings.md`.
-
 Wire format was cross-checked against [dokutan/mouse_m908](https://github.com/dokutan/mouse_m908) and [HallowDance/x39tool](https://github.com/HallowDance/x39tool) (GPL-3.0). The M908 is a **different product** — those projects were used only as protocol-format references, not as product identification.
 
 
