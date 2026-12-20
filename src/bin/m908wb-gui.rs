@@ -3,6 +3,7 @@ use gtk4 as gtk;
 use gtk::prelude::*;
 use gtk::glib;
 use gtk::gio::prelude::ListModelExt;
+use clap::Parser;
 use std::cell::RefCell;
 use std::rc::Rc;
 use m908wb::{device::M908wb, keymap, protocol as p};
@@ -12,11 +13,22 @@ thread_local! {
     static TRAY_STATUS: RefCell<Option<gtk::Label>> = const { RefCell::new(None) };
 }
 
+/// Command line options for the configurator GUI.
+#[derive(Parser, Debug)]
+#[command(author, version, about = "M908WB / M908SE mouse configurator", long_about = None)]
+struct Cli {
+    /// Start minimized to the system tray instead of showing the window.
+    #[arg(long = "start-tray")]
+    start_tray: bool,
+}
+
 fn main() {
+    let cli = Cli::parse();
+
     let app = gtk::Application::builder()
         .application_id("io.github.redragon.m908wb")
         .build();
-    app.hold(); // keep process alive when the window is hidden to tray
+    let _hold = app.hold(); // keep process alive when the window is hidden to tray
 
     let (tray_tx, tray_rx) = std::sync::mpsc::channel::<TrayAction>();
     m908wb::tray::spawn(tray_tx);
@@ -24,6 +36,11 @@ fn main() {
     let windows: Rc<RefCell<Vec<gtk::ApplicationWindow>>> = Rc::new(RefCell::new(Vec::new()));
     let windows_activate = windows.clone();
     app.connect_activate(move |app| {
+        eprintln!("ACTIVATE fired (start_tray={})", cli.start_tray);
+        if cli.start_tray {
+            // Start minimized to tray: do not build or show a window.
+            return;
+        }
         let window = build_ui(app);
         let w = window.clone();
         window.connect_close_request(move |_| {
@@ -705,34 +722,69 @@ fn build_macros(stack: &gtk::Stack, status: &gtk::Label) {
 
 fn build_backup(window: &gtk::ApplicationWindow, stack: &gtk::Stack, status: &gtk::Label) {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    let path = gtk::Entry::new(); path.set_placeholder_text(Some("/path/to/config.bin"));
-    page.append(&row("File", &path));
-    let backup = gtk::Button::with_label("Backup device memory to file");
-    let restore = gtk::Button::with_label("Restore device memory from file");
-    let b_status = status.clone(); let b_path = path.clone();
-    backup.connect_clicked(move |_| {
-        if let Some(mem) = with_device(&b_status, |d| d.read_memory(0, p::MEM_SIZE)) {
-            let path = b_path.text().to_string();
-            match std::fs::write(&path, &mem) {
-                Ok(_) => say(&b_status, format!("Backed up {} bytes to {}", mem.len(), path)),
-                Err(e) => say(&b_status, format!("Write error: {}", e)),
+
+    // Choose what to back up: whole memory, or a single profile (incl. its lighting).
+    let what = combo(&["All profiles + macros", "Profile 1", "Profile 2", "Profile 3", "Profile 4", "Profile 5"]);
+    page.append(&row("Backup", &what));
+
+    let hint = gtk::Label::new(Some("Choose a destination file with the buttons below. Profile backups include that profile's settings and lighting."));
+    hint.set_wrap(true); hint.set_xalign(0.0);
+    page.append(&hint);
+
+    let backup_btn = gtk::Button::with_label("Choose file and back up...");
+    let restore_btn = gtk::Button::with_label("Choose file and restore...");
+
+    let w = window.clone(); let st = status.clone(); let what_c = what.clone();
+    backup_btn.connect_clicked(move |_| {
+        let dialog = gtk::FileDialog::builder()
+            .title("Save configuration backup")
+            .initial_name("m908wb-backup.bin")
+            .modal(true)
+            .build();
+        let st = st.clone(); let what = what_c.clone(); let win = w.clone();
+        dialog.save(Some(&win), None::<&gtk::gio::Cancellable>, move |result| {
+            let file = match result { Ok(f) => f, Err(e) => { say(&st, format!("Backup cancelled: {}", e)); return; } };
+            let choice = what.active().unwrap_or(0) as usize;
+            let (start, end) = if choice == 0 { (0usize, p::MEM_SIZE) } else {
+                let pidx = choice - 1;
+                // Profile settings block + its lighting byte range.
+                let base = p::PROFILE_BASES[pidx] as usize;
+                let light = p::LIGHTING_ADDRS[pidx] as usize;
+                let s = base.min(light);
+                let e = (base + 0xC0).max(light + 8);
+                (s, e)
+            };
+            if let Some(mem) = with_device(&st, |d| d.read_memory(start, end)) {
+                let path = match file.path() { Some(p) => p, None => { say(&st, "No path selected"); return; } };
+                match std::fs::write(&path, &mem) {
+                    Ok(_) => say(&st, format!("Backed up {} bytes (0x{:x}-0x{:x}) to {}", mem.len(), start, end, path.display())),
+                    Err(e) => say(&st, format!("Write error: {}", e)),
+                }
             }
-        }
+        });
     });
-    let r_status = status.clone(); let r_path = path.clone();
-    restore.connect_clicked(move |_| {
-        let file = r_path.text().to_string();
-        match std::fs::read(&file) {
-            Ok(mem) => {
-                if let Some(n) = with_device(&r_status, |d| {
-                    let cur = d.read_memory(0, mem.len())?;
-                    d.write_changes(0, &cur, &mem)
-                }) { say(&r_status, format!("Restored {} byte runs from {}", n, file)); }
+
+    let w = window.clone(); let st = status.clone();
+    restore_btn.connect_clicked(move |_| {
+        let dialog = gtk::FileDialog::builder().title("Open configuration backup").modal(true).build();
+        let st = st.clone(); let win = w.clone();
+        dialog.open(Some(&win), None::<&gtk::gio::Cancellable>, move |result| {
+            let file = match result { Ok(f) => f, Err(e) => { say(&st, format!("Restore cancelled: {}", e)); return; } };
+            let path = match file.path() { Some(p) => p, None => { say(&st, "No path selected"); return; } };
+            match std::fs::read(&path) {
+                Ok(mem) => {
+                    if mem.is_empty() { say(&st, "Empty backup file"); return; }
+                    if let Some(n) = with_device(&st, |d| {
+                        let cur = d.read_memory(0, mem.len())?;
+                        d.write_changes(0, &cur, &mem)
+                    }) { say(&st, format!("Restored {} byte runs from {} (re-save to persist)", n, path.display())); }
+                }
+                Err(e) => say(&st, format!("Read error: {}", e)),
             }
-            Err(e) => say(&r_status, format!("Read error: {}", e)),
-        }
+        });
     });
-    page.append(&backup); page.append(&restore);
+
+    page.append(&backup_btn); page.append(&restore_btn);
 
     let save_mem = gtk::Button::with_label("Save all settings to mouse onboard memory");
     let sm_status = status.clone();
@@ -743,9 +795,8 @@ fn build_backup(window: &gtk::ApplicationWindow, stack: &gtk::Stack, status: &gt
     });
     page.append(&save_mem);
 
-    let note = gtk::Label::new(Some("Backup first. Restoring writes the entire configuration memory; verify with 'Refresh' afterwards. 'Save to mouse memory' commits all settings to the mouse so they persist across unplug/replug."));
+    let note = gtk::Label::new(Some("Back up first. Restoring writes the selected bytes; use 'Save all settings to mouse onboard memory' to commit them to onboard flash."));
     note.set_wrap(true); note.set_xalign(0.0);
     page.append(&note);
-    let _ = window;
     add_page(stack, &page, "backup", "Backup");
 }

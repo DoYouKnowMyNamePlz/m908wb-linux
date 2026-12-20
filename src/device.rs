@@ -162,7 +162,9 @@ impl M908wb {
         if check != mem {
             return Err(CommandError::Invalid("onboard memory verification failed".into()).into());
         }
-        self.apply_profile_switch()?;
+        // Do NOT send the profile-apply sequence here: it is for switching the
+        // active profile and can make the device reload cached lighting, which
+        // looked like settings not persisting. Plain write + f5 01 commits them.
         Ok(())
     }
 

@@ -74,3 +74,10 @@ Tray menu quick settings:
 - **Quit** — fully exits the app.
 
 Tray support requires a StatusNotifierItem host (KDE Plasma, or GNOME with an AppIndicator extension).
+
+## Backup file chooser
+The Backup tab now has a dropdown (All profiles + macros, or Profile 1–5) and file chooser buttons:
+- **Choose file and back up...** — opens a save dialog; writes the selected bytes to the chosen path.
+- **Choose file and restore...** — opens an open dialog; restores from the chosen file.
+
+Per-profile backups include the profile settings block **and** its lighting bytes, so lighting is preserved.

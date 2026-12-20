@@ -12,7 +12,7 @@ Native Linux configuration tool for the **REDRAGON M908WB** gaming mouse (also s
 - Change LED **colors** and all 11 built-in **effects** (static, breathing, rainbow/cycle, wave, reactive, etc.).
 - Per-button presets from the OEM configurator, plus custom bindings and **learn-by-pressing** (mouse buttons and keyboard combos like `Ctrl+V`).
 - 15 onboard macros with a text-based editor.
-- Full onboard-memory **backup / restore / save** with read-back verification.
+- Full onboard-memory and per-profile **backup / restore / save** with read-back verification and a file chooser for backup locations.
 - CLI for scripting and a GTK4 GUI that runs natively on Wayland.
 - System tray icon with close-to-tray behaviour and quick settings (profile, polling, LED effect, backup, save to onboard memory).
 - Flatpak installer, portable AppImage, and pacman package provided.
