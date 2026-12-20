@@ -81,3 +81,11 @@ The Backup tab now has a dropdown (All profiles + macros, or Profile 1–5) and 
 - **Choose file and restore...** — opens an open dialog; restores from the chosen file.
 
 Per-profile backups include the profile settings block **and** its lighting bytes, so lighting is preserved.
+
+## Loading current state at startup
+The GUI reads the mouse's settings when it launches, so each tab shows the actual current configuration:
+- **Profiles** — active profile, that profile's polling rate, LED effect, color (the color button shows the real color, not gray), speed/brightness, and current DPI stage/value.
+- **Buttons** — each row's preset dropdown or Custom text reflects the selected profile's current bindings.
+- **Macros** — the text shows macro 1 (macro 0) read from the mouse.
+
+Changing the profile dropdown in Profiles or Buttons reloads that tab's values from the device. Click **Read** in Macros to load a different macro slot.

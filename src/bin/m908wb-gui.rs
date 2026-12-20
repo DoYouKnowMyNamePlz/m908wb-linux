@@ -36,7 +36,6 @@ fn main() {
     let windows: Rc<RefCell<Vec<gtk::ApplicationWindow>>> = Rc::new(RefCell::new(Vec::new()));
     let windows_activate = windows.clone();
     app.connect_activate(move |app| {
-        eprintln!("ACTIVATE fired (start_tray={})", cli.start_tray);
         if cli.start_tray {
             // Start minimized to tray: do not build or show a window.
             return;
@@ -159,6 +158,21 @@ fn with_device<T>(status: &gtk::Label, f: impl FnOnce(&M908wb) -> Result<T, m908
         },
         Err(e) => { say(status, format!("Error: {}", e)); None }
     }
+}
+
+/// Read a snapshot of device settings memory (profiles + lighting + buttons).
+fn settings_snapshot(status: &gtk::Label) -> Option<Vec<u8>> {
+    with_device(status, |d| d.read_memory(0, 0x478))
+}
+
+/// Convert lighting bytes at `a` into (effect index, gdk RGBA, speed, brightness).
+fn lighting_from_mem(mem: &[u8], a: usize) -> (u32, gtk::gdk::RGBA, f64, f64) {
+    let mode = mem[a + 4]; let mode2 = mem[a + 6];
+    let idx = p::LIGHT_MODES.iter().position(|(_, m1, m2)| *m1 == mode && *m2 == mode2)
+        .unwrap_or(1) as u32;
+    let rgba = gtk::gdk::RGBA::new(
+        mem[a + 1] as f32 / 255.0, mem[a + 2] as f32 / 255.0, mem[a + 3] as f32 / 255.0, 1.0);
+    (idx, rgba, mem[a + 5] as f64, mem[a + 7] as f64)
 }
 
 /// Write a decoded action into a slot and update the UI.
@@ -384,6 +398,51 @@ fn build_profiles(stack: &gtk::Stack, status: &gtk::Label) {
         }).is_some() { say(&s_status, format!("Profile {} current stage = {}", pr, st)); }
     });
     ds.append(&stage_btn);
+
+    // Load current device state into the widgets at startup and on profile change.
+    let load_profile = {
+        let profile = profile.clone(); let polling = polling.clone();
+        let mode = mode.clone(); let color = color.clone(); let speed = speed.clone();
+        let bright = bright.clone(); let stage_combo = stage_combo.clone();
+        let dpi_value = dpi_value.clone(); let st = status.clone();
+        move |pr: u8, mem: &[u8]| {
+            // Polling rate
+            let code = mem[p::POLLING_ADDRS[pr as usize - 1] as usize];
+            if let Some(i) = p::POLLING_RATES.iter().position(|(_, c)| *c == code) {
+                polling.set_active(Some(i as u32));
+            }
+            // Lighting: effect, color, speed, brightness
+            let a = p::LIGHTING_ADDRS[pr as usize - 1] as usize;
+            let (idx, rgba, sp, br) = lighting_from_mem(mem, a);
+            mode.set_active(Some(idx));
+            color.set_rgba(&rgba);
+            speed.set_value(sp);
+            bright.set_value(br);
+            // DPI: current stage + its value
+            let base = p::PROFILE_BASES[pr as usize - 1] as usize;
+            let cur = mem[base + p::PROFILE_CURRENT_STAGE as usize];
+            stage_combo.set_active(Some(cur as u32));
+            let d = base + p::PROFILE_DPI as usize + p::DPI_STAGE_SIZE * cur as usize;
+            let val = u16::from_le_bytes([mem[d + 1], mem[d + 2]]);
+            dpi_value.set_value(val as f64);
+            say(&st, format!("Loaded profile {} from device", pr));
+        }
+    };
+
+    if let Some(mem) = settings_snapshot(status) {
+        let active = mem[p::ACTIVE_PROFILE as usize] + 1;
+        profile.set_active(Some(active as u32 - 1));
+        load_profile(active, &mem);
+    }
+
+    // Reload widgets when the user changes the selected profile.
+    {
+        let pr = profile.clone(); let lp = load_profile.clone(); let st = status.clone();
+        profile.connect_changed(move |_| {
+            let pnum = pr.active().unwrap_or(0) as u8 + 1;
+            if let Some(mem) = settings_snapshot(&st) { lp(pnum, &mem); }
+        });
+    }
 
     let refresh = gtk::Button::with_label("Refresh from device (show status in terminal)");
     let r_status = status.clone();
@@ -624,24 +683,49 @@ fn build_buttons(stack: &gtk::Stack, status: &gtk::Label, window: &gtk::Applicat
     });
 
     // Load buttons from device + set dropdowns to matching preset or Custom.
-    let load = gtk::Button::with_label("Load buttons from device");
-    let l_status = status.clone(); let l_profile = profile.clone();
     let entries_rc = entries.clone(); let combos_rc = Rc::new(combos);
-    load.connect_clicked(move |_| {
-        let pr = l_profile.active().unwrap_or(0) as u8 + 1;
-        if let Some(mem) = with_device(&l_status, |d| d.read_memory(0, 0x478)) {
-            for (entry, cur, slot) in entries_rc.iter() {
+    let load_buttons = {
+        let entries = entries_rc.clone(); let combos = combos_rc.clone();
+        let st = status.clone(); let pr_combo = profile.clone();
+        move |pr: u8, mem: &[u8]| {
+            for (entry, cur, slot) in entries.iter() {
                 let a = p::PROFILE_BASES[pr as usize - 1] as usize + p::PROFILE_BUTTONS as usize + 4 * slot;
                 let code = [mem[a], mem[a+1], mem[a+2], mem[a+3]];
                 let desc = keymap::describe_button(&code);
                 cur.set_text(&desc); entry.set_text(&desc);
-                if let Some((cb, _)) = combos_rc.iter().find(|(_, s)| *s == *slot) {
+                if let Some((cb, _)) = combos.iter().find(|(_, s)| *s == *slot) {
                     let idx: u32 = keymap::PRESETS.iter().position(|(_, c)| *c == code)
                         .map(|i| i as u32 + 1).unwrap_or(custom_flag as u32);
                     cb.set_active(Some(idx));
                     if idx == custom_flag as u32 { entry.set_editable(true); entry.set_visible(true); }
                 }
             }
+            let _ = (&st, &pr_combo);
+        }
+    };
+
+    // Startup: load the active profile's buttons.
+    if let Some(mem) = settings_snapshot(status) {
+        let active = mem[p::ACTIVE_PROFILE as usize] + 1;
+        profile.set_active(Some(active as u32 - 1));
+        load_buttons(active, &mem);
+    }
+    // Reload on profile change.
+    {
+        let pr = profile.clone(); let lb = load_buttons.clone(); let st = status.clone();
+        profile.connect_changed(move |_| {
+            let pnum = pr.active().unwrap_or(0) as u8 + 1;
+            if let Some(mem) = settings_snapshot(&st) { lb(pnum, &mem); }
+        });
+    }
+
+    let load = gtk::Button::with_label("Load buttons from device");
+    let l_status = status.clone(); let l_profile = profile.clone();
+    let lb = load_buttons.clone();
+    load.connect_clicked(move |_| {
+        let pr = l_profile.active().unwrap_or(0) as u8 + 1;
+        if let Some(mem) = settings_snapshot(&l_status) {
+            lb(pr, &mem);
             say(&l_status, format!("Loaded profile {} buttons", pr));
         }
     });
@@ -677,6 +761,25 @@ fn build_macros(stack: &gtk::Stack, status: &gtk::Label) {
         b.text(&b.start_iter(), &b.end_iter(), false).to_string()
     };
     let set_text = |v: &gtk::TextView, t: &str| v.buffer().set_text(t);
+
+    // Load macro 0 from the device at startup.
+    if let Some(mem) = with_device(status, |d| d.read_memory(0x478, 0x478 + keymap::MACRO_SIZE)) {
+        set_text(&view, &keymap::decode_macro(&mem));
+    }
+
+    // Reload the text whenever a different macro is selected.
+    {
+        let w = which.clone(); let v = view.clone(); let st = status.clone();
+        which.connect_changed(move |_| {
+            let n = w.active().unwrap_or(0) as usize;
+            if let Some(mem) = with_device(&st, |d| {
+                let a = 0x478 + keymap::MACRO_SIZE * n;
+                d.read_memory(a, a + keymap::MACRO_SIZE)
+            }) {
+                v.buffer().set_text(&keymap::decode_macro(&mem));
+            }
+        });
+    }
 
     let r_status = status.clone(); let r_which = which.clone(); let r_view = view.clone();
     read.connect_clicked(move |_| {
