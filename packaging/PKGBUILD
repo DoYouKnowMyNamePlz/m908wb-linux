@@ -1,7 +1,7 @@
 # Maintainer: DoYouKnowMyNamePlz <177678294+DoYouKnowMyNamePlz@users.noreply.github.com>
 pkgname=m908wb-linux
 pkgver=0.2.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Linux configurator for the REDRAGON M908WB / M908SE gaming mouse (GTK4 GUI + CLI)"
 arch=('x86_64')
 url="https://github.com/DoYouKnowMyNamePlz/m908wb-linux"
@@ -12,7 +12,7 @@ source=("m908wb-bin-$pkgver.tar.gz::https://github.com/DoYouKnowMyNamePlz/m908wb
         "icon.png::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/v0.2.0/flatpak/io.github.redragon.m908wb.png"
         "icon.svg::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/v0.2.0/flatpak/io.github.redragon.m908wb.svg"
         "udev.rules::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/v0.2.0/udev/99-redragon-m908wb.rules")
-sha256sums=('91734056143583232e2ce3d3baa80d8f35592b4e5900ae55c8b3719eb073ac2b'
+sha256sums=('5d90dc870b96559478ea9a76dba7baefd6f3359283a535555f7b2d80fe43d90a'
             'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
