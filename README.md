@@ -15,7 +15,8 @@ Native Linux configuration tool for the **REDRAGON M908WB** gaming mouse (also s
 - Full onboard memory and per profile **backup / restore / save** with read back verification and a file chooser for backup locations.
 - CLI for scripting and a GTK4 GUI that runs natively on Wayland.
 - GUI loads current device state at launch (lighting color/effect, buttons, macros) and on profile change.
-- System tray icon with close to tray behaviour and quick settings (profile, polling, LED effect, backup, save to onboard memory).
+- Fast reads/writes: shared startup snapshot, 16-byte settings reads, changed-range verification.
+- System tray icon with close-to-tray behaviour and quick settings (profile, polling, LED effect, backup, save to onboard memory).
 - Flatpak installer, portable AppImage, and pacman package provided.
 
 ## Quick start

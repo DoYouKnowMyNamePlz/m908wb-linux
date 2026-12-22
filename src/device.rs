@@ -1,5 +1,10 @@
 use hidapi::{HidApi, HidDevice, DeviceInfo};
+use std::sync::Mutex;
 use crate::protocol::{self, CommandError};
+
+/// Cached HID API handle. Enumerating all HID devices is relatively slow; the
+/// handle is process-wide and only ever used to open our exact VID/PID devices.
+static HID_API: Mutex<Option<HidApi>> = Mutex::new(None);
 
 pub const KNOWN: [(u16, u16); 5] = [
     (0x36B7, 0xFD16), // M908WB as connected (Puya clone)
@@ -33,7 +38,12 @@ impl M908wb {
     }
 
     pub fn open() -> Result<Self, Error> {
-        let api = HidApi::new()?;
+        // Cache the HID API handle; only refresh the device list, never write.
+        let mut guard = HID_API.lock().map_err(|e| Error::Protocol(
+            CommandError::Invalid(format!("HID API lock: {}", e))))?;
+        if guard.is_none() { *guard = Some(HidApi::new()?); }
+        let api = guard.as_mut().unwrap();
+        api.refresh_devices()?;
         // Prefer the vendor config interface (usage page 0xFFA0)
         for d in api.device_list() {
             if !KNOWN.iter().any(|(v, p)| d.vendor_id() == *v && d.product_id() == *p) { continue; }
@@ -94,11 +104,37 @@ impl M908wb {
         Err(CommandError::Read { addr }.into())
     }
 
+    /// Read up to 16 bytes in one round-trip via 63-byte report 3.
+    /// Only valid below 0x478 (the settings area); larger/stale reads were
+    /// observed across the settings/macro boundary, so callers must avoid it.
+    pub fn read16(&self, addr: u16, len: usize) -> Result<Vec<u8>, Error> {
+        let len = len.min(16);
+        for _ in 0..2 {
+            self.send(&[protocol::CMD_READ, (addr & 0xff) as u8, (addr >> 8) as u8, len as u8])?;
+            let mut buf = [0u8; 65];
+            buf[0] = 3;
+            let n = self.dev.get_feature_report(&mut buf)?;
+            // buf: [0]=requested id, [1]=reply id(08), [2..4]=addr, [4]=len, [8..]=data
+            if n > 8 && buf[2] as u16 | ((buf[3] as u16) << 8) == addr && buf[4] as usize == len {
+                return Ok(buf[8..8 + len].to_vec());
+            }
+            self.start_session()?;
+        }
+        Err(CommandError::Read { addr }.into())
+    }
+
     pub fn read_memory(&self, start: usize, end: usize) -> Result<Vec<u8>, Error> {
         self.start_session()?;
         let mut mem = Vec::with_capacity(end - start);
         let mut addr = start;
         while addr < end {
+            // Fast path: 16-byte report-3 reads inside the settings area only.
+            if addr + 16 <= 0x478 && addr + 16 <= end {
+                match self.read16(addr as u16, 16) {
+                    Ok(d) => { mem.extend(d); addr += 16; continue; }
+                    Err(_) => { /* fall through to 8-byte read */ }
+                }
+            }
             let n = (8).min(end - addr);
             mem.extend(self.read8(addr as u16, n)?);
             addr += n;
@@ -130,10 +166,15 @@ impl M908wb {
         }
         self.finish_session()?;
         std::thread::sleep(std::time::Duration::from_millis(50));
-        let check = self.read_memory(base, base + new.len())?;
-        let bad: Vec<_> = runs.iter().filter(|(a, d)| check[*a..*a + d.len()] != d[..]).collect();
+        // Verify only the ranges actually written. This is the same protocol
+        // operation as before, just far fewer round-trips.
+        let mut bad: Vec<usize> = Vec::new();
+        for (offset, data) in &runs {
+            let got = self.read8((base + offset) as u16, data.len())?;
+            if got != data[..] { bad.push(*offset); }
+        }
         if !bad.is_empty() {
-            return Err(CommandError::Invalid(format!("verify failed at {}", bad.iter().map(|(a,_)| format!("0x{:x}", base + a)).collect::<Vec<_>>().join(", "))).into());
+            return Err(CommandError::Invalid(format!("verify failed at {}", bad.iter().map(|a| format!("0x{:x}", base + a)).collect::<Vec<_>>().join(", "))).into());
         }
         Ok(runs.len())
     }

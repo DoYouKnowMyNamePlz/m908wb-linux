@@ -257,9 +257,12 @@ fn build_ui(app: &gtk::Application) -> gtk::ApplicationWindow {
     root.append(&status);
     window.set_child(Some(&root));
 
-    build_profiles(&stack, &status);
-    build_buttons(&stack, &status, &window);
-    build_macros(&stack, &status);
+    // One read session shared by every tab instead of three separate full reads.
+    let snapshot = settings_snapshot(&status);
+    let snap = snapshot.as_deref();
+    build_profiles(&stack, &status, snap);
+    build_buttons(&stack, &status, &window, snap);
+    build_macros(&stack, &status, snap);
     build_backup(&window, &stack, &status);
 
     window.present();
@@ -288,7 +291,7 @@ fn build_ui(app: &gtk::Application) -> gtk::ApplicationWindow {
     window
 }
 
-fn build_profiles(stack: &gtk::Stack, status: &gtk::Label) {
+fn build_profiles(stack: &gtk::Stack, status: &gtk::Label, snapshot: Option<&[u8]>) {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 10);
     let (s, _) = section("Profiles & Lighting");
     page.append(&s);
@@ -429,10 +432,12 @@ fn build_profiles(stack: &gtk::Stack, status: &gtk::Label) {
         }
     };
 
-    if let Some(mem) = settings_snapshot(status) {
+    let owned;
+    let mem = match snapshot { Some(m) => m, None => { owned = settings_snapshot(status); owned.as_deref().unwrap_or(&[]) } };
+    if !mem.is_empty() {
         let active = mem[p::ACTIVE_PROFILE as usize] + 1;
         profile.set_active(Some(active as u32 - 1));
-        load_profile(active, &mem);
+        load_profile(active, mem);
     }
 
     // Reload widgets when the user changes the selected profile.
@@ -509,7 +514,7 @@ fn make_key_controller(
     ctrl
 }
 
-fn build_buttons(stack: &gtk::Stack, status: &gtk::Label, window: &gtk::ApplicationWindow) {
+fn build_buttons(stack: &gtk::Stack, status: &gtk::Label, window: &gtk::ApplicationWindow, snapshot: Option<&[u8]>) {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let profile = combo(&["1", "2", "3", "4", "5"]);
     page.append(&row("Profile", &profile));
@@ -705,10 +710,12 @@ fn build_buttons(stack: &gtk::Stack, status: &gtk::Label, window: &gtk::Applicat
     };
 
     // Startup: load the active profile's buttons.
-    if let Some(mem) = settings_snapshot(status) {
+    let owned;
+    let mem = match snapshot { Some(m) => m, None => { owned = settings_snapshot(status); owned.as_deref().unwrap_or(&[]) } };
+    if !mem.is_empty() {
         let active = mem[p::ACTIVE_PROFILE as usize] + 1;
         profile.set_active(Some(active as u32 - 1));
-        load_buttons(active, &mem);
+        load_buttons(active, mem);
     }
     // Reload on profile change.
     {
@@ -734,7 +741,7 @@ fn build_buttons(stack: &gtk::Stack, status: &gtk::Label, window: &gtk::Applicat
     add_page(stack, &page, "buttons", "Buttons");
 }
 
-fn build_macros(stack: &gtk::Stack, status: &gtk::Label) {
+fn build_macros(stack: &gtk::Stack, status: &gtk::Label, snapshot: Option<&[u8]>) {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let which = combo(&["0","1","2","3","4","5","6","7","8","9","10","11","12","13","14"]);
     page.append(&row("Macro", &which));

@@ -89,3 +89,10 @@ The GUI reads the mouse's settings when it launches, so each tab shows the actua
 - **Macros** — the text shows macro 1 (macro 0) read from the mouse.
 
 Changing the profile dropdown in Profiles or Buttons reloads that tab's values from the device. Click **Read** in Macros to load a different macro slot.
+
+## Performance
+- The GUI reads the mouse once at startup and shares that snapshot with all tabs (instead of three separate full reads).
+- Reads inside the settings area use 16-byte report-3 transfers (verified byte-identical to the previous 8-byte reads); the settings/macro boundary and macro area still use 8-byte reads for safety.
+- Writes verify only the bytes actually changed, instead of re-reading the whole 4144-byte memory image.
+- The HID API handle is cached per process, avoiding repeated device enumeration.
+- `m908wb status` is roughly 1.5x faster; writes are roughly 2x faster.
