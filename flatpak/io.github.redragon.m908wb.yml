@@ -16,6 +16,7 @@ modules:
       - install -Dm755 target/release/m908wb /app/bin/m908wb
       - install -Dm755 target/release/m908wb-gui /app/bin/m908wb-gui
       - install -Dm644 flatpak/io.github.redragon.m908wb.desktop /app/share/applications/io.github.redragon.m908wb.desktop
+      - install -Dm644 flatpak/io.github.redragon.m908wb.service /app/share/dbus-1/services/io.github.redragon.m908wb.service
       - install -Dm644 flatpak/io.github.redragon.m908wb.png /app/share/icons/hicolor/128x128/apps/io.github.redragon.m908wb.png
       - install -Dm644 flatpak/io.github.redragon.m908wb.svg /app/share/icons/hicolor/scalable/apps/io.github.redragon.m908wb.svg || true
       - install -Dm644 README.md /app/share/doc/m908wb/README.md

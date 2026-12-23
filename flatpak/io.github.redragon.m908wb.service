@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=io.github.redragon.m908wb
+Exec=/app/bin/m908wb-gui
