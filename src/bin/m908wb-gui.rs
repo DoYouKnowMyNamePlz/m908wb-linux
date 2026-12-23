@@ -2,7 +2,7 @@
 use gtk4 as gtk;
 use gtk::prelude::*;
 use gtk::glib;
-use gtk::gio::prelude::ListModelExt;
+use gtk::gio::prelude::{ApplicationExt, ListModelExt};
 use clap::Parser;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -28,7 +28,17 @@ fn main() {
     let app = gtk::Application::builder()
         .application_id("io.github.redragon.m908wb")
         .build();
-    let _hold = app.hold(); // keep process alive when the window is hidden to tray
+
+    // Determine whether we are the primary instance BEFORE creating the tray
+    // icon. A secondary launch must activate the existing window and exit;
+    // otherwise it creates a duplicate tray item with a broken menu.
+    app.register(None::<&gtk::gio::Cancellable>).expect("register application");
+    if app.is_remote() {
+        let _ = app.activate();
+        return;
+    }
+
+    let _hold = app.hold(); // keep primary alive when window is hidden to tray
 
     let (tray_tx, tray_rx) = std::sync::mpsc::channel::<TrayAction>();
     m908wb::tray::spawn(tray_tx);
@@ -36,6 +46,12 @@ fn main() {
     let windows: Rc<RefCell<Vec<gtk::ApplicationWindow>>> = Rc::new(RefCell::new(Vec::new()));
     let windows_activate = windows.clone();
     app.connect_activate(move |app| {
+        // Re-activation (dock icon / tray / DBusActivatable) must show the
+        // existing window, never create a second one.
+        if let Some(w) = windows_activate.borrow().first() {
+            w.present();
+            return;
+        }
         if cli.start_tray {
             // Start minimized to tray: do not build or show a window.
             return;
@@ -54,7 +70,16 @@ fn main() {
         while let Ok(action) = tray_rx.try_recv() {
             match action {
                 TrayAction::ShowWindow => {
-                    if let Some(w) = windows_act.borrow().first() { w.present(); }
+                    let app = gtk::Application::default();
+                    if let Some(w) = windows_act.borrow().first() {
+                        w.present();
+                    } else {
+                        // Started with --start-tray: create the window on first show.
+                        let window = build_ui(&app);
+                        let w = window.clone();
+                        window.connect_close_request(move |_| { w.hide(); glib::Propagation::Stop });
+                        windows_act.borrow_mut().push(window);
+                    }
                 }
                 TrayAction::Quit => std::process::exit(0),
                 other => handle_tray_action(other),
