@@ -1,7 +1,7 @@
 # Maintainer: DoYouKnowMyNamePlz <177678294+DoYouKnowMyNamePlz@users.noreply.github.com>
 pkgname=m908wb-linux
 pkgver=0.2.0
-pkgrel=9
+pkgrel=10
 pkgdesc="Linux configurator for the REDRAGON M908WB / M908SE gaming mouse (GTK4 GUI + CLI)"
 arch=('x86_64')
 url="https://github.com/DoYouKnowMyNamePlz/m908wb-linux"
@@ -11,8 +11,7 @@ source=("m908wb-bin-$pkgver.tar.gz"
         "desktop::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/master/flatpak/io.github.redragon.m908wb.desktop"
         "icon.png::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/master/flatpak/io.github.redragon.m908wb.png"
         "icon.svg::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/master/flatpak/io.github.redragon.m908wb.svg"
-        "udev.rules::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/master/udev/99-redragon-m908wb.rules"
-        "dbus.service::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/master/packaging/io.github.redragon.m908wb.service")
+        "udev.rules::https://raw.githubusercontent.com/DoYouKnowMyNamePlz/m908wb-linux/master/udev/99-redragon-m908wb.rules")
 sha256sums=('b7cc765f548ec9c4a560c4a1388d25f53b53069c5f577e46a1e4cf332a4d681f' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
@@ -22,5 +21,9 @@ package() {
   install -Dm644 icon.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/io.github.redragon.m908wb.png"
   install -Dm644 icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.redragon.m908wb.svg"
   install -Dm644 udev.rules "$pkgdir/usr/share/m908wb-linux/udev/99-redragon-m908wb.rules"
-  install -Dm644 dbus.service "$pkgdir/usr/share/dbus-1/services/io.github.redragon.m908wb.service"
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/dbus-1/services/io.github.redragon.m908wb.service" << 'EOF'
+[D-BUS Service]
+Name=io.github.redragon.m908wb
+Exec=/usr/bin/m908wb-gui
+EOF
 }
